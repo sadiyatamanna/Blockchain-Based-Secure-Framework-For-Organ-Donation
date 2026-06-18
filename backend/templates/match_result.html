@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Match Result — LifeLink</title>
+  <style>
+    body{font-family:Segoe UI,Arial;background:linear-gradient(180deg,#fff,#f7f8fb);color:#1f2933}
+    .wrap{max-width:760px;margin:28px auto;padding:18px}
+    .card{background:white;padding:18px;border-radius:10px;border:1px solid #eee}
+    .qr{display:flex;gap:12px;align-items:center}
+    .btn{padding:8px 10px;background:#667eea;color:#fff;border-radius:8px;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h1>Match Complete</h1>
+      <nav><a href="/manage_entries">Back</a></nav>
+    </div>
+
+    <div class="card">
+      <h2>Donor: {{ donor.name }}</h2>
+      <div><strong>Organ:</strong> {{ donor.organType }} • <strong>Blood:</strong> {{ donor.bloodGroup }}</div>
+      <hr>
+      <h3>Recipient: {{ recipient.name }}</h3>
+      <div><strong>Organ:</strong> {{ recipient.organType }} • <strong>Blood:</strong> {{ recipient.bloodGroup }}</div>
+
+      <div style="margin-top:14px">
+        {% if qr_code %}
+          <div class="qr">
+            <div style="border:1px solid #eee;padding:8px;border-radius:8px;background:white"><img src="data:image/png;base64,{{ qr_code }}" alt="QR" style="max-width:200px"></div>
+            <div style="color:#666">Give this QR to the recipient. Scanning will show the donor's transaction and details.</div>
+          </div>
+        {% else %}
+          <div class="small">QR generation failed or is unavailable. The donor has been marked as matched; you can find their IPFS/tx details in the donor's record.</div>
+        {% endif %}
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <a class="btn" href="/manage_entries">Done</a>
+        <a class="btn" href="/scan_qr" style="background:#22c55e">Scan QR</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

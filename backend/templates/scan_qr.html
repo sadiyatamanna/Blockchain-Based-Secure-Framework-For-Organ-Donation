@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan QR Code</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #fff 0%, #f7f8fb 100%);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .instructions {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #1565c0;
+        }
+        .instructions ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin: 8px 0;
+        }
+        label {
+            font-weight: 600;
+            color: #334e68;
+            display: block;
+            margin-bottom: 10px;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: monospace;
+            resize: vertical;
+            min-height: 100px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 15px;
+        }
+        button:hover {
+            transform: scale(1.02);
+        }
+        .error {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        .nav-links {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .nav-links a {
+            display: inline-block;
+            margin: 0 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: transform 0.2s ease;
+        }
+        .nav-links a:hover {
+            transform: scale(1.05);
+        }
+        .file-upload {
+            margin-top: 15px;
+        }
+        .file-upload input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Scan QR Code</h1>
+        
+        <div class="instructions">
+            <strong>How to scan QR codes:</strong>
+            <ol>
+                <li>Use your phone's camera or a QR code scanner app to scan the QR code</li>
+                <li>Copy the text that appears (it will contain "Transaction Hash:")</li>
+                <li>Paste it in the text area below</li>
+                <li>Click "View Transaction" to see the details</li>
+            </ol>
+            <p><strong>Alternative:</strong> You can also manually enter a transaction hash if you have it.</p>
+            <p style="margin-top:8px;color:#333"><strong>Note:</strong> If a QR was generated while the app was running in simulation (no Ganache/wallet), it may not include an on-chain transaction hash. In that case the QR contains a message only and there is no 0x... hash to extract. For reliable extraction, make sure the QR was created after a match and that the donor's registration produced a 0x-prefixed transaction hash.</p>
+        </div>
+
+        <div style="margin-bottom:18px">
+            <label for="qr_file" style="font-weight:600;display:block;margin-bottom:6px">📸 Upload QR Image</label>
+            <input type="file" id="qr_file" accept="image/*" style="width:100%;padding:10px;border:2px dashed #667eea;border-radius:8px;cursor:pointer"><br>
+            <div id="extractStatus" style="margin-top:8px;font-size:13px;color:#666"></div>
+            <button id="clearBtn" type="button" style="width:100%;padding:10px;border-radius:8px;background:#777;color:#fff;border:none;cursor:pointer;margin-top:8px">Clear All</button>
+        </div>
+
+        <form method="POST" action="/decode_qr">
+            <label for="qr_data">QR Code Data or Transaction Hash:</label>
+            <textarea 
+                id="qr_data" 
+                name="qr_data" 
+                placeholder="Paste QR code data here (it may contain a full message or a raw 0x... transaction hash). You can also scan with your camera above."
+                required>{{ suggested_hash if suggested_hash is defined else '' }}</textarea>
+
+            <button type="submit">View Transaction</button>
+        </form>
+
+        <div style="margin-top:12px;font-size:13px;color:#225">
+            <strong>How it works:</strong>
+            <ul>
+                <li>Upload a QR image above — the hash will be extracted automatically and filled into the box.</li>
+                <li>Or paste the transaction hash directly into the text area below.</li>
+                <li>The system accepts 0x-prefixed hashes (0x + 64 hex chars) or raw 64-hex strings.</li>
+            </ul>
+        </div>
+
+        {% if error %}
+        <div class="error">
+            <strong>Error:</strong> {{ error }}
+        </div>
+        {% endif %}
+
+        <div class="nav-links">
+                <a href="/">Home</a>
+                <a href="/view_all">View All Data</a>
+                <a href="/manage_entries">Manage Entries</a>
+            </div>
+        </div>
+
+        <!-- QR code extraction library (jsQR) -->
+        <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+        <script>
+            // Simple QR code extraction using jsQR library
+            function extractQRFromImage(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const img = new Image();
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                canvas.width = img.width;
+                                canvas.height = img.height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0);
+                                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                                
+                                // Try jsQR library
+                                if (typeof jsQR !== 'undefined') {
+                                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+                                    if (code) {
+                                        resolve(code.data);
+                                    } else {
+                                        reject('No QR code detected in the image');
+                                    }
+                                } else {
+                                    reject('QR library not available');
+                                }
+                            };
+                            img.onerror = () => reject('Could not load image');
+                            img.src = e.target.result;
+                        } catch (err) {
+                            reject(err.message || 'Error processing image');
+                        }
+                    };
+                    reader.onerror = () => reject('Error reading file');
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function extractHashFromText(text) {
+                if (!text || !text.trim()) return null;
+                const normalized = text.replace(/\s+/g, ' ').trim();
+                
+                // 1) 0x + 64 hex
+                let m = normalized.match(/0x[a-fA-F0-9]{64}/);
+                if (m) return m[0];
+                
+                // 2) raw 64 hex
+                m = normalized.match(/\b([a-fA-F0-9]{64})\b/);
+                if (m) return '0x' + m[1];
+                
+                // 3) 0x + 40 hex
+                m = normalized.match(/0x[a-fA-F0-9]{40}/);
+                if (m) return m[0];
+                
+                // 4) raw 40 hex
+                m = normalized.match(/\b([a-fA-F0-9]{40})\b/);
+                if (m) return '0x' + m[1];
+                
+                return null;
+            }
+
+            document.addEventListener('DOMContentLoaded', async () => {
+                const qrFileInput = document.getElementById('qr_file');
+                const qrDataTextarea = document.getElementById('qr_data');
+                const clearBtn = document.getElementById('clearBtn');
+                const extractStatus = document.getElementById('extractStatus');
+
+                if (qrFileInput) {
+                    qrFileInput.addEventListener('change', async (event) => {
+                        const file = event.target.files && event.target.files[0];
+                        if (!file) return;
+                        
+                        extractStatus.textContent = '⏳ Processing...';
+                        try {
+                            const decodedText = await extractQRFromImage(file);
+                            const hash = extractHashFromText(decodedText);
+                            
+                            if (hash) {
+                                qrDataTextarea.value = hash;
+                                extractStatus.textContent = '✅ Hash extracted successfully!';
+                                console.log('Extracted hash:', hash);
+                            } else {
+                                qrDataTextarea.value = decodedText;
+                                extractStatus.textContent = '✅ QR decoded but no 0x hash found. Click "View Transaction" to proceed or paste the hash manually.';
+                                console.log('Decoded text:', decodedText);
+                            }
+                        } catch (err) {
+                            extractStatus.textContent = '❌ ' + err;
+                            console.error('Error:', err);
+                        }
+                    });
+                }
+
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', () => {
+                        qrDataTextarea.value = '';
+                        if (qrFileInput) qrFileInput.value = '';
+                        extractStatus.textContent = '';
+                        console.log('Cleared');
+                    });
+                }
+            });
+        </script>
+    </body>
+    </html>
+

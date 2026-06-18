@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Registration Successful — Donor</title>
+  <style>
+    :root{--primary:#e74c3c;--accent:#667eea;--bg:#fafafa;--text:#1f2933}
+    html,body{height:100%;margin:0;font-family:Segoe UI,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#fff 0%,#f7f8fb 100%);color:var(--text)}
+    .wrap{max-width:820px;margin:36px auto;padding:24px}
+    .card{background:white;padding:24px;border-radius:12px;border:1px solid #eee}
+    h1{margin:0 0 6px;color:var(--accent)}
+    .meta{color:#666;margin-bottom:12px}
+    .details{background:#f8f9ff;border-left:4px solid var(--accent);padding:12px;border-radius:8px;margin-bottom:12px}
+    .qr{display:flex;gap:12px;align-items:center;margin:12px 0}
+    .btn{display:inline-block;padding:10px 16px;border-radius:8px;background:var(--accent);color:white;text-decoration:none}
+    footer{margin-top:18px;text-align:center;color:#666}
+    @media(max-width:720px){.qr{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px"><div style="width:44px;height:44px;border-radius:8px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center">❤</div><div style="font-weight:700">LifeLink</div></div>
+      <nav><a href="/">Home</a> • <a href="/view_all">View All</a></nav>
+    </div>
+
+    <main class="card">
+      <h1>Registration Successful!</h1>
+      <div class="meta">Your donor profile has been recorded on the network.</div>
+
+      <div class="details">
+        <div><strong>📋 Your ID:</strong> {{ donor_id }}</div>
+        <div><strong>🕐 Time:</strong> {{ timestamp }}</div>
+      </div>
+
+      <div style="background:#f0f4ff;border-left:4px solid #667eea;padding:12px;border-radius:8px;margin:12px 0">
+        <div style="font-size:12px;color:#666;margin-bottom:6px"><strong>QR Code Hash (for scanning & verification):</strong></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="text" value="{{ tx_hash }}" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:6px;font-family:monospace;font-size:13px" readonly id="hashInput">
+          <button onclick="navigator.clipboard.writeText(document.getElementById('hashInput').value); alert('Copied!')" style="padding:8px 12px;background:#667eea;color:white;border:none;border-radius:6px;cursor:pointer">Copy</button>
+        </div>
+        <div style="font-size:11px;color:#999;margin-top:6px">Format: 0x followed by 64 hexadecimal characters</div>
+      </div>
+
+      {% if qr_code %}
+      <div class="qr">
+        <div style="border:1px solid #eee;padding:8px;border-radius:8px;background:white"><img src="data:image/png;base64,{{ qr_code }}" alt="QR" style="max-width:200px"></div>
+        <div style="color:#666">This QR encodes your registration hash above.</div>
+      </div>
+      {% else %}
+      <div class="small">Waiting for a suitable match — a QR code will be generated when a recipient is matched to you.</div>
+      {% endif %}
+
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn" href="/view_all" style="background:#2c7">View All Donors</a>
+        <a class="btn" href="/manage_entries" style="background:#667eea">Manage Entries</a>
+        <a class="btn" href="/scan_qr" style="background:#444">Scan QR</a>
+        <a class="btn" href="/" style="background:#888">Return Home</a>
+      </div>
+    </main>
+
+    <footer>© 2025 LifeLink — Organ Donation Network</footer>
+  </div>
+
+  <script>
+    window.history.pushState(null, null, window.location.href);
+    window.onpopstate = function(){ window.history.pushState(null, null, window.location.href); };
+  </script>
+
+  <!-- Small visual cue and clear CTA instead of auto-redirect -->
+  <div style="max-width:820px;margin:8px auto 36px;padding:0 24px">
+    <div style="background:#e8f6ef;border-left:4px solid #2c7;padding:10px;border-radius:6px;color:#064;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:14px">Next: Manage donors and recipients to create matches and generate the QR code for the recipient.</div>
+      <div style="display:flex;gap:8px">
+        <a class="btn" href="/view_all" style="background:#2c7;padding:8px 12px">View All Donors</a>
+        <a class="btn" href="/manage_entries" style="background:#667eea;padding:8px 12px">Manage Entries</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

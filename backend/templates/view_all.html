@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Blockchain Data — LifeLink</title>
+  <style>
+    :root{--accent:#667eea;--text:#1f2933}
+    html,body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:var(--text);background:linear-gradient(180deg,#fff,#f7f8fb)}
+    .wrap{max-width:1000px;margin:36px auto;padding:24px}
+    .card{background:white;padding:20px;border-radius:10px;border:1px solid #eee;margin-bottom:14px}
+    h1{color:var(--accent);margin:0 0 8px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f1f5f9;color:#111;font-weight:700}
+    .empty{padding:12px;color:#666;text-align:center}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:var(--accent);color:white;text-decoration:none;margin-right:8px}
+    .emergency{background:#fff3f3}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;border-radius:8px;background:#e74c3c;color:#fff;display:flex;align-items:center;justify-content:center">❤</div><div style="font-weight:700">LifeLink</div></div>
+      <nav><a href="/">Home</a> • <a href="/scan_qr">Scan QR</a> • <a href="/manage_entries" class="btn" style="padding:6px 10px;vertical-align:middle">Manage Entries</a></nav>
+    </div>
+
+    <h1>Blockchain Data Viewer</h1>
+    <div style="background:#eef6ff;border-left:4px solid #667eea;padding:10px;border-radius:6px;color:#234;margin-top:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+      <div style="font-size:14px">Next step: Click <strong>Manage Entries</strong> to match donors to recipients and generate the QR code for the matched donor.</div>
+      <a class="btn" href="/manage_entries" style="background:#10b981;padding:8px 12px">Go to Manage Entries</a>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Registered Donors ({{ donors|length }})</h2>
+      {% if donors %}
+      <table>
+        <thead>
+          <tr><th>Address</th><th>Blood</th><th>Organ</th><th>Age</th><th>Gender</th><th>Location</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for donor in donors %}
+          <tr>
+            <td>{{ donor.address[:10] }}...{{ donor.address[-8:] }}</td>
+            <td>{{ donor.bloodGroup }}</td>
+            <td>{{ donor.organType }}</td>
+            <td>{{ donor.age }}</td>
+            <td>{{ donor.gender }}</td>
+            <td>{{ donor.location }}</td>
+            <td>{{ 'Matched' if donor.matched else 'Available' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">No donors registered yet.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Registered Recipients ({{ recipients|length }})</h2>
+      {% if recipients %}
+      <table>
+        <thead>
+          <tr><th>#</th><th>Address</th><th>Blood</th><th>Organ</th><th>Age</th><th>Gender</th><th>Location</th><th>Priority</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          {% for recipient in recipients %}
+          <tr class="{{ 'emergency' if recipient.emergency else '' }}">
+            <td>{{ recipient.index }}</td>
+            <td>{{ recipient.address[:10] }}...{{ recipient.address[-8:] }}</td>
+            <td>{{ recipient.bloodGroup }}</td>
+            <td>{{ recipient.organType }}</td>
+            <td>{{ recipient.age }}</td>
+            <td>{{ recipient.gender }}</td>
+            <td>{{ recipient.location }}</td>
+            <td>{{ 'URGENT' if recipient.emergency else 'Normal' }}</td>
+            <td>{{ recipient.timestamp }}</td>
+            <td>
+              {% if not recipient.matched %}
+                <a class="btn" href="/manage_entries?recipient_address={{ recipient.address }}" style="background:#10b981;padding:6px 8px">Manage</a>
+              {% else %}
+                <span class="small">Matched</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">No recipients registered yet.</div>
+      {% endif %}
+    </div>
+
+    <div style="text-align:center;margin-top:10px">
+      <a class="btn" href="/">Home</a>
+      <a class="btn" href="/scan_qr">Scan QR Code</a>
+    </div>
+
+    <footer style="margin-top:18px;text-align:center;color:#666">© 2025 LifeLink</footer>
+  </div>
+</body>
+</html>
+

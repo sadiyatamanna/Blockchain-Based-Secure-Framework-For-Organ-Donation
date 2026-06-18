@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Recipient Registration</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #89f7fe, #66a6ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .form-container {
+      background-color: #ffffff;
+      padding: 30px 40px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      width: 400px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #2f4858;
+    }
+
+    label {
+      font-weight: 600;
+      color: #334e68;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #3f72af, #5fa8d3);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.3s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #2b579a, #478ac9);
+    }
+
+    .match-container {
+      text-align: center;
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+      width: 420px;
+    }
+
+    .match-container img {
+      margin: 10px 0;
+      border: 2px solid #3f72af;
+      border-radius: 10px;
+    }
+
+    .match-container h3 {
+      color: #2f4858;
+    }
+
+    .match-container a {
+      display: inline-block;
+      margin-top: 12px;
+      text-decoration: none;
+      color: white;
+      background: #3f72af;
+      padding: 10px 20px;
+      border-radius: 8px;
+      transition: background 0.3s ease;
+    }
+
+    .match-container a:hover {
+      background: #2b579a;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Recipient Registration Form</h2>
+    <form method="POST" action="/submit_recipient">
+      <label>Name:</label>
+      <input type="text" name="name" required>
+
+      <label>Required Organ Type:</label>
+      <input type="text" name="organ_type" required>
+
+      <label>Blood Group:</label>
+      <input type="text" name="blood_group" required>
+
+      <label>Age:</label>
+      <input type="number" name="age" required>
+
+      <label>Gender:</label>
+      <input type="text" name="gender" required>
+
+      <label>Urgency:</label>
+      <select name="urgency" required>
+        <option value="normal">Normal</option>
+        <option value="urgent">Urgent (Accident Case)</option>
+      </select>
+
+      <label>Location:</label>
+      <input type="text" name="location" required>
+
+      <button type="submit">Submit</button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+      <a href="/view_all" style="display: inline-block; margin: 5px; padding: 8px 16px; background-color: #4caf50; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">View All Blockchain Data</a>
+      <a href="/scan_qr" style="display: inline-block; margin: 5px; padding: 8px 16px; background-color: #4caf50; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">Scan QR Code</a>
+      <a href="/" style="display: inline-block; margin: 5px; padding: 8px 16px; background-color: #4caf50; color: white; text-decoration: none; border-radius: 6px; font-size: 14px;">Home</a>
+    </div>
+  </div>
+  <script>
+    async function getContractInfo() {
+      try {
+        const res = await fetch('/contract_info');
+        return await res.json();
+      } catch (e) {
+        console.error('Could not fetch contract info', e);
+        return {address: null, abi: null};
+      }
+    }
+
+    async function handleRecipientSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      console.log('[RECIPIENT] Form submission started');
+      if (!window.ethereum) {
+        console.log('[RECIPIENT] No MetaMask detected - using server fallback');
+        return form.submit();
+      }
+      try {
+        console.log('[RECIPIENT] MetaMask detected - attempting on-chain transaction');
+        const web3 = new Web3(window.ethereum);
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const accounts = await web3.eth.getAccounts();
+        const from = accounts[0];
+        console.log('[RECIPIENT] Using account:', from);
+        const info = await getContractInfo();
+        console.log('[RECIPIENT] Contract info retrieved:', info);
+        if (!info.address || !info.abi) {
+          console.log('[RECIPIENT] Invalid contract info - using server fallback');
+          return form.submit();
+        }
+        const contract = new web3.eth.Contract(info.abi, info.address);
+        const name = form.querySelector('[name=name]').value;
+        const age = Number(form.querySelector('[name=age]').value);
+        const blood = form.querySelector('[name=blood_group]').value;
+        const organ = form.querySelector('[name=organ_type]').value;
+        const gender = form.querySelector('[name=gender]').value;
+        const location = form.querySelector('[name=location]').value;
+        const urgency = form.querySelector('[name=urgency]').value;
+        const emergency = (urgency && urgency.toLowerCase() === 'urgent');
+        console.log('[RECIPIENT] Calling registerRecipient with:', { blood, organ, age, gender, location, emergency });
+        const receipt = await contract.methods.registerRecipient(blood, organ, age, gender, '', location, emergency).send({ from });
+        console.log('[RECIPIENT] Receipt object full:', JSON.stringify(receipt, null, 2));
+        console.log('[RECIPIENT] Receipt keys:', Object.keys(receipt));
+        console.log('[RECIPIENT] transactionHash:', receipt.transactionHash);
+        console.log('[RECIPIENT] tx:', receipt.tx);
+        console.log('[RECIPIENT] hash:', receipt.hash);
+        const txHash = receipt.transactionHash || receipt.tx || receipt.hash;
+        console.log('[RECIPIENT] Extracted txHash:', txHash);
+        if (!txHash) {
+          console.error('[RECIPIENT] No transaction hash found in receipt!');
+          return form.submit();
+        }
+        console.log('[RECIPIENT] Posting to /record_tx with txHash:', txHash);
+        const res = await fetch('/record_tx', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ role: 'recipient', name, tx_hash: txHash }) });
+        const json = await res.json();
+        console.log('[RECIPIENT] Server response:', json);
+        if (json.error) {
+          console.error('[RECIPIENT] Server error:', json.error);
+          return form.submit();
+        }
+        if (json.qr_filename) {
+          console.log('[RECIPIENT] QR generated successfully:', json.qr_filename);
+          const container = document.createElement('div');
+          container.className = 'match-container';
+          container.innerHTML = `\n            <h3>Thank you, ${name}!</h3>\n            <p>Your recipient details have been recorded on the blockchain.</p>\n            <div class="tx-hash"><strong>Transaction Hash:</strong><br>${txHash}</div>\n            <h3>Your Smart Contract QR Code</h3>\n            <img src="/static/qr_code/${json.qr_filename}" alt="Contract QR Code">\n            <p><a href="/view_transaction/${txHash}">View This Transaction</a></p>\n          `;
+          form.parentNode.appendChild(container);
+        }
+      } catch (e) {
+        console.error('[RECIPIENT] Exception caught:', e);
+        console.error('[RECIPIENT] Error message:', e.message);
+        console.error('[RECIPIENT] Error stack:', e.stack);
+        console.log('[RECIPIENT] Falling back to server submit');
+        form.submit();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const recipientForm = document.querySelector('form[action="/submit_recipient"]');
+      if (recipientForm) recipientForm.addEventListener('submit', handleRecipientSubmit);
+    });
+  </script>
+</body>
+</html>

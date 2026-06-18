@@ -1,0 +1,21 @@
+{
+  "name": "organ-donation-blockchain",
+  "version": "1.0.0",
+  "description": "Blockchain smart contracts for organ donation system",
+  "main": "index.js",
+  "scripts": {
+    "compile": "truffle compile",
+    "migrate": "truffle migrate",
+    "deploy": "node deploy_simple.js"
+  },
+  "keywords": ["organ", "donation", "blockchain", "truffle"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "truffle": "^5.11.5",
+    "@truffle/hdwallet-provider": "^2.1.15"
+  },
+  "dependencies": {
+    "web3": "^1.10.0"
+  }
+}

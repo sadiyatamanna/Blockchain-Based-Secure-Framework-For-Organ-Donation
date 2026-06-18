@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>{% if page_type == 'login' %}Login{% elif page_type == 'donor' %}Donor Registration{% else %}Recipient Registration{% endif %}</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #89f7fe, #66a6ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .form-container {
+      background-color: #ffffff;
+      padding: 30px 40px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      width: 400px;
+    }
+
+    h2, h3 {
+      text-align: center;
+      color: #2f4858;
+    }
+
+    label {
+      font-weight: 600;
+      color: #334e68;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #3f72af, #5fa8d3);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.3s ease;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #2b579a, #478ac9);
+    }
+
+    .qr-section {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .qr-section img {
+      margin-top: 10px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .download-btn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .download-btn:hover {
+      background-color: #388e3c;
+    }
+
+    .tx-hash {
+      margin-top: 10px;
+      word-break: break-word;
+      color: #555;
+      font-size: 13px;
+    }
+
+    #status {
+      font-weight: 600;
+      margin-top: 10px;
+      text-align: center;
+    }
+    .nav-links {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+    .nav-links a {
+      display: inline-block;
+      margin: 5px;
+      padding: 8px 16px;
+      background-color: #4caf50;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .nav-links a:hover {
+      background-color: #388e3c;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+
+    {% if page_type == 'login' %}
+      <h2>Login</h2>
+      <form method="POST" action="/login">
+        <label>Name:</label>
+        <input type="text" name="name" required>
+
+        <label>Ethereum Account:</label>
+        <input type="text" id="account" name="account" placeholder="0x..." required>
+        <button type="button" onclick="connectWallet()">🔗 Connect Wallet</button>
+        <p id="status"></p>
+
+        <label>Role:</label>
+        <select name="role" required>
+          <option value="donor">Donor</option>
+          <option value="recipient">Recipient</option>
+        </select>
+
+        <button type="submit">Continue</button>
+      </form>
+
+    {% elif page_type == 'donor' %}
+      <h2>Donor Registration Form</h2>
+      <form action="/submit_donor" method="POST">
+        <label>Name:</label>
+        <input type="text" name="name" value="{{ session['name'] }}" required>
+
+        <label>Age:</label>
+        <input type="number" name="age" required>
+
+        <label>Blood Type:</label>
+        <input type="text" name="blood_type" required>
+
+        <label>Organ to Donate:</label>
+        <input type="text" name="organ" required>
+
+        <label>Contact Info:</label>
+        <input type="text" name="contact" required>
+
+        <label>Gender:</label>
+        <input type="text" name="gender" required>
+
+        <label>Location:</label>
+        <input type="text" name="location" required>
+
+        <button type="submit">Submit</button>
+      </form>
+
+      {% if show_qr %}
+      <div class="qr-section">
+        <hr>
+        <h3>Thank you, {{ donor_name }}!</h3>
+        <p>Your donor details have been recorded on the blockchain.</p>
+        {% if tx_hash_valid %}
+        <div class="tx-hash">
+          <strong>Transaction Hash:</strong><br>
+          {{ tx_hash }}
+        </div>
+        {% endif %}
+        <h3>Your Smart Contract QR Code</h3>
+        <img src="{{ url_for('static', filename='qr_code/' + qr_filename) }}" alt="Contract QR Code">
+        <a href="{{ url_for('static', filename='qr_code/' + qr_filename) }}" download="{{ qr_filename }}">
+          <button class="download-btn" type="button">Download QR Code</button>
+        </a>
+      </div>
+      {% endif %}
+
+    {% elif page_type == 'recipient' %}
+      <h2>Recipient Registration Form</h2>
+      <form action="/submit_recipient" method="POST">
+        <label>Name:</label>
+        <input type="text" name="name" value="{{ session['name'] }}" required>
+
+        <label>Age:</label>
+        <input type="number" name="age" required>
+
+        <label>Blood Group:</label>
+        <input type="text" name="blood_group" required>
+
+        <label>Organ Type:</label>
+        <input type="text" name="organ_type" required>
+
+        <label>Urgency:</label>
+        <input type="text" name="urgency" required>
+
+        <label>Gender:</label>
+        <input type="text" name="gender" required>
+
+        <label>Location:</label>
+        <input type="text" name="location" required>
+
+        <button type="submit">Submit</button>
+      </form>
+    {% endif %}
+
+    {% if page_type != 'login' %}
+    <div class="nav-links">
+      <a href="/view_all">View All Blockchain Data</a>
+      <a href="/scan_qr">Scan QR Code</a>
+      <a href="/">Home</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    // Check blockchain connection on page load
+    async function checkBlockchainConnection() {
+      try {
+        const response = await fetch('/health');
+        const data = await response.json();
+        console.log('Blockchain status:', data);
+      } catch (error) {
+        console.log('Could not check blockchain status:', error);
+      }
+    }
+
+    async function connectWallet() {
+      const status = document.getElementById('status');
+      if (window.ethereum) {
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+          document.getElementById('account').value = accounts[0];
+          status.textContent = "✅ Wallet connected: " + accounts[0];
+          status.style.color = "green";
+        } catch (error) {
+          status.textContent = "❌ Wallet connection failed.";
+          status.style.color = "red";
+        }
+      } else {
+        status.textContent = "❌ No Ethereum wallet detected. You can manually enter your address.";
+        status.style.color = "orange";
+      }
+    }
+
+    // Check blockchain on page load
+    window.addEventListener('load', checkBlockchainConnection);
+
+    // Helper to fetch contract ABI/address
+    async function getContractInfo() {
+      try {
+        const res = await fetch('/contract_info');
+        return await res.json();
+      } catch (e) {
+        console.error('Could not fetch contract info', e);
+        return {address: null, abi: null};
+      }
+    }
+
+    async function handleFormSubmission(event, role) {
+      event.preventDefault();
+      const form = event.target;
+
+      if (!window.ethereum) {
+        // No wallet - fallback to normal form submission
+        form.submit();
+        return;
+      }
+
+      try {
+        const web3 = new Web3(window.ethereum);
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const accounts = await web3.eth.getAccounts();
+        const from = accounts[0];
+
+        const info = await getContractInfo();
+        if (!info.address || !info.abi) {
+          console.warn('Contract info missing - falling back to server submit');
+          form.submit();
+          return;
+        }
+
+        const contract = new web3.eth.Contract(info.abi, info.address);
+
+        if (role === 'donor') {
+          const name = form.querySelector('[name=name]').value;
+          const age = Number(form.querySelector('[name=age]').value);
+          const blood = form.querySelector('[name=blood_type]').value;
+          const organ = form.querySelector('[name=organ]').value;
+          const gender = form.querySelector('[name=gender]').value;
+          const location = form.querySelector('[name=location]').value;
+
+          const receipt = await contract.methods.registerDonor(blood, organ, age, gender, '', location).send({ from });
+          const txHash = receipt.transactionHash || receipt.tx || receipt.hash;
+
+          // Post to server to record and create QR
+          const res = await fetch('/record_tx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'donor', name, tx_hash: txHash })
+          });
+          const json = await res.json();
+          if (json.qr_filename) {
+            // Show QR and link
+            const container = document.createElement('div');
+            container.className = 'qr-section';
+            container.innerHTML = `\n              <hr>\n              <h3>Thank you, ${name}!</h3>\n              <p>Your donor details have been recorded on the blockchain.</p>\n              <div class="tx-hash"><strong>Transaction Hash:</strong><br>${txHash}</div>\n              <h3>Your Smart Contract QR Code</h3>\n              <img src="/static/qr_code/${json.qr_filename}" alt="Contract QR Code">\n              <p><a href="/view_transaction/${txHash}">View This Transaction</a></p>\n            `;
+            form.parentNode.appendChild(container);
+          }
+        } else if (role === 'recipient') {
+          const name = form.querySelector('[name=name]').value;
+          const age = Number(form.querySelector('[name=age]').value);
+          const blood = form.querySelector('[name=blood_group]').value;
+          const organ = form.querySelector('[name=organ_type]').value;
+          const gender = form.querySelector('[name=gender]').value;
+          const location = form.querySelector('[name=location]').value;
+          const urgency = form.querySelector('[name=urgency]').value;
+          const emergency = (urgency && urgency.toLowerCase() === 'urgent');
+
+          const receipt = await contract.methods.registerRecipient(blood, organ, age, gender, '', location, emergency).send({ from });
+          const txHash = receipt.transactionHash || receipt.tx || receipt.hash;
+
+          const res = await fetch('/record_tx', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'recipient', name, tx_hash: txHash })
+          });
+          const json = await res.json();
+          if (json.qr_filename) {
+            const container = document.createElement('div');
+            container.className = 'qr-section';
+            container.innerHTML = `\n              <hr>\n              <h3>Thank you, ${name}!</h3>\n              <p>Your recipient details have been recorded on the blockchain.</p>\n              <div class="tx-hash"><strong>Transaction Hash:</strong><br>${txHash}</div>\n              <h3>Your Smart Contract QR Code</h3>\n              <img src="/static/qr_code/${json.qr_filename}" alt="Contract QR Code">\n              <p><a href="/view_transaction/${txHash}">View This Transaction</a></p>\n            `;
+            form.parentNode.appendChild(container);
+          }
+        }
+
+      } catch (err) {
+        console.error('On-chain submission failed, falling back to server submit', err);
+        form.submit();
+      }
+    }
+
+    // Attach handlers to forms if present
+    document.addEventListener('DOMContentLoaded', () => {
+      const donorForm = document.querySelector('form[action="/submit_donor"]');
+      if (donorForm) donorForm.addEventListener('submit', (e) => handleFormSubmission(e, 'donor'));
+
+      const recipientForm = document.querySelector('form[action="/submit_recipient"]');
+      if (recipientForm) recipientForm.addEventListener('submit', (e) => handleFormSubmission(e, 'recipient'));
+    });
+  </script>
+</body>
+</html>

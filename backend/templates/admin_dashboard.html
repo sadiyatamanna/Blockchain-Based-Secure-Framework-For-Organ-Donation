@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard — LifeLink</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body{font-family:Segoe UI,Arial;background:linear-gradient(180deg,#fff,#f7f8fb);color:#1f2933}
+    .wrap{max-width:1100px;margin:36px auto;padding:24px}
+    h1{color:#667eea;margin-bottom:18px}
+    .stats{display:flex;gap:24px;margin-bottom:32px}
+    .stat-card{flex:1;background:white;padding:24px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.07);text-align:center}
+    .stat-title{font-size:16px;color:#888;margin-bottom:8px}
+    .stat-value{font-size:32px;font-weight:700;color:#e74c3c}
+    .charts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+    .chart-card{background:white;padding:12px 8px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.07);flex:0 0 320px;max-width:340px;min-width:220px;margin-bottom:18px;display:flex;flex-direction:column;align-items:center}
+    .chart-title{font-size:15px;color:#667eea;margin-bottom:10px}
+    nav{margin-bottom:18px}
+    nav a{color:#667eea;text-decoration:none;font-weight:600;margin-right:18px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a href="/">Home</a>
+      <a href="/manage_entries">Manage Entries</a>
+      <a href="/view_all">Blockchain View</a>
+    </nav>
+    <h1>Admin Dashboard</h1>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-title">Total Donors</div>
+        <div class="stat-value" id="donorCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Total Recipients</div>
+        <div class="stat-value" id="recipientCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Matched Cases</div>
+        <div class="stat-value" id="matchedCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Pending Cases</div>
+        <div class="stat-value" id="pendingCount">0</div>
+      </div>
+    </div>
+    <div class="charts">
+      <div class="chart-card">
+        <div class="chart-title">Donor Organ Types</div>
+        <canvas id="donorOrganChart" width="220" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Recipient Urgency</div>
+        <canvas id="recipientUrgencyChart" width="220" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Match Status</div>
+        <canvas id="matchStatusChart" width="220" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function fetchStats() {
+      const res = await fetch('/admin_stats');
+      const data = await res.json();
+      document.getElementById('donorCount').textContent = data.donorCount;
+      document.getElementById('recipientCount').textContent = data.recipientCount;
+      document.getElementById('matchedCount').textContent = data.matchedCount;
+      document.getElementById('pendingCount').textContent = data.pendingCount;
+      // Blue & green shades palette (no repeated colors)
+      const palette = [
+        '#0d6efd', // bootstrap primary blue
+        '#3b82f6', // blue-400
+        '#60a5fa', // blue-300
+        '#2563eb', // blue-600
+        '#06b6d4', // cyan/teal
+        '#0ea5a4', // teal-500
+        '#14b8a6', // emerald-teal
+        '#10b981', // green-500
+        '#34d399', // green-400
+        '#059669'  // green-600
+      ];
+
+      // Donor Organ Types Pie (use first N blue/green shades)
+      new Chart(document.getElementById('donorOrganChart'), {
+        type: 'pie',
+        data: {
+          labels: data.donorOrgans.labels,
+          datasets: [{ data: data.donorOrgans.values, backgroundColor: palette.slice(0, data.donorOrgans.labels.length) }]
+        },
+        options: {
+          plugins: { legend: { position: 'bottom' } },
+          responsive: false,
+          maintainAspectRatio: false
+        }
+      });
+
+      // Recipient Urgency Bar (use next available distinct shades)
+      const urgencyColors = palette.slice(0, data.recipientUrgency.labels.length);
+      new Chart(document.getElementById('recipientUrgencyChart'), {
+        type: 'bar',
+        data: {
+          labels: data.recipientUrgency.labels,
+          datasets: [{ label: 'Urgency', data: data.recipientUrgency.values, backgroundColor: urgencyColors }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          responsive: false,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      // Match Status Pie (use two distinct blue/green shades)
+      new Chart(document.getElementById('matchStatusChart'), {
+        type: 'pie',
+        data: {
+          labels: ['Matched','Pending'],
+          datasets: [{ data: [data.matchedCount, data.pendingCount], backgroundColor: [palette[7], palette[3]] }]
+        },
+        options: {
+          plugins: { legend: { position: 'bottom' } },
+          responsive: false,
+          maintainAspectRatio: false
+        }
+      });
+    }
+    fetchStats();
+  </script>
+</body>
+</html>

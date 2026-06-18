@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Manage Entries — LifeLink</title>
+  <style>
+    body{font-family:Segoe UI,Arial;background:linear-gradient(180deg,#fff,#f7f8fb);color:#1f2933}
+    .wrap{max-width:1000px;margin:28px auto;padding:18px}
+    .card{background:white;padding:16px;border-radius:10px;margin-bottom:14px;border:1px solid #eee}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f8fafc}
+    .btn{padding:8px 10px;background:#667eea;color:#fff;border-radius:8px;text-decoration:none}
+    .small{font-size:13px;color:#666}
+    .match-form{display:flex;gap:8px;align-items:center}
+    /* Status badges */
+    .badge{display:inline-block;padding:6px 10px;border-radius:999px;color:#fff;font-weight:600;font-size:12px}
+    .badge-available{background:linear-gradient(90deg,#10b981,#34d399)} /* green */
+    .badge-matched{background:linear-gradient(90deg,#0ea5a4,#06b6d4)} /* teal/blue */
+    .row-matched{background:linear-gradient(90deg,rgba(14,165,164,0.04),transparent)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h1>Manage Donors & Recipients</h1>
+      <nav><a href="/">Home</a> • <a href="/view_all">Blockchain View</a></nav>
+    </div>
+
+    <div class="card">
+      <h2>Pending Recipients ({{ recipients|length }})</h2>
+      {% if recipients %}
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Blood</th><th>Organ</th><th>Urgency</th><th>Location</th><th>Match</th></tr></thead>
+        <tbody>
+          {% for r in recipients %}
+          <tr class="{% if r.matched %}row-matched{% endif %}" {% if selected_recipient_id and r.id==selected_recipient_id %} style="background:#fff7e6" {% endif %}>
+            <td>{{ loop.index }}</td>
+            <td>{{ r.name }}</td>
+            <td>{{ r.bloodGroup }}</td>
+            <td>{{ r.organType }}</td>
+            <td>{{ r.urgency }}</td>
+            <td>{{ r.location }}</td>
+            <td>
+              {% if r.matched %}
+                <span class="badge badge-matched">Matched{% if r.matched_donor_id %} to {{ r.matched_donor_id }}{% endif %}</span>
+              {% else %}
+                <form class="match-form" method="POST" action="/match">
+                  <input type="hidden" name="recipient_id" value="{{ r.id }}">
+                  <select name="donor_id">
+                    <option value="">-- Select donor --</option>
+                    {% for d in donors %}
+                      {% if not d.matched and d.organType==r.organType and d.bloodGroup==r.bloodGroup %}
+                        <option value="{{ d.id }}">{{ d.name }} ({{ d.location }})</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                  <button class="btn" type="submit">Match</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="small">No recipients saved yet.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Available Donors ({{ donors|length }})</h2>
+      {% if donors %}
+      <table>
+        <thead><tr><th>Name</th><th>Blood</th><th>Organ</th><th>Location</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for d in donors %}
+          <tr class="{% if d.matched %}row-matched{% endif %}">
+            <td>{{ d.name }}</td>
+            <td>{{ d.bloodGroup }}</td>
+            <td>{{ d.organType }}</td>
+            <td>{{ d.location }}</td>
+            <td>
+              {% if d.matched %}
+                <span class="badge badge-matched">Matched</span>
+              {% else %}
+                <span class="badge badge-available">Available</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="small">No donors saved yet.</div>
+      {% endif %}
+    </div>
+
+    <div style="text-align:center">
+      <a class="btn" href="/admin_dashboard" style="background:#667eea;margin-right:12px">View Admin Dashboard</a>
+      <a class="btn" href="/">Return Home</a>
+    </div>
+  </div>
+</body>
+</html>

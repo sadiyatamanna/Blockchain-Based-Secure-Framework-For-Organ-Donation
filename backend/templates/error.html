@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Error — LifeLink</title>
+  <style>
+    body{font-family:Segoe UI,Arial;background:#fff;color:#111}
+    .wrap{max-width:720px;margin:60px auto;padding:24px}
+    .card{border-radius:8px;border:1px solid #eee;padding:20px;background:#fff}
+    .msg{color:#b91c1c;font-weight:700}
+    a.btn{display:inline-block;margin-top:12px;padding:8px 12px;background:#667eea;color:#fff;border-radius:8px;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Submission Error</h2>
+      <div class="msg">{{ message }}</div>
+      <div style="margin-top:16px">
+        <a class="btn" href="/">Return Home</a>
+        <a class="btn" href="javascript:history.back()" style="background:#10b981;margin-left:8px">Go Back</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

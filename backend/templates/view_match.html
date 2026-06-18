@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Match Details — LifeLink</title>
+  <style>
+    body{font-family:Segoe UI,Arial;background:linear-gradient(180deg,#fff,#f7f8fb);color:#1f2933}
+    .wrap{max-width:900px;margin:28px auto;padding:18px}
+    .card{background:white;padding:18px;border-radius:10px;border:1px solid #eee;margin-bottom:12px}
+    h1{color:#667eea;margin:0 0 8px}
+    .two{display:flex;gap:18px}
+    .col{flex:1}
+    dt{font-weight:700;margin-top:8px}
+    dd{margin:4px 0 0 0;color:#444}
+    .nav{margin-top:14px}
+    .btn{display:inline-block;padding:8px 12px;border-radius:8px;background:#667eea;color:white;text-decoration:none;margin-right:8px}
+    .small{color:#666}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h1>Match & Transaction Details</h1>
+      <nav><a href="/manage_entries">Back</a></nav>
+    </div>
+
+    <div class="card two">
+      <div class="col">
+        <h2>Donor</h2>
+        {% if donor %}
+        <dl>
+          <dt>Name</dt><dd>{{ donor.name }}</dd>
+          <dt>Blood Group</dt><dd>{{ donor.bloodGroup }}</dd>
+          <dt>Organ</dt><dd>{{ donor.organType }}</dd>
+          <dt>Location</dt><dd>{{ donor.location }}</dd>
+          <dt>Contact</dt><dd>{{ donor.contact }}</dd>
+          <dt>Tx Hash</dt><dd>{{ donor.tx_hash }}</dd>
+        </dl>
+        {% else %}
+        <div class="small">Donor record not found in local store.</div>
+        {% endif %}
+      </div>
+
+      <div class="col">
+        <h2>Recipient</h2>
+        {% if recipient %}
+        <dl>
+          <dt>Name</dt><dd>{{ recipient.name }}</dd>
+          <dt>Blood Group</dt><dd>{{ recipient.bloodGroup }}</dd>
+          <dt>Organ</dt><dd>{{ recipient.organType }}</dd>
+          <dt>Location</dt><dd>{{ recipient.location }}</dd>
+          <dt>Urgency</dt><dd>{{ recipient.urgency }}</dd>
+        </dl>
+        {% else %}
+        <div class="small">No recipient matched to this donor was found in the local store.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Transaction Summary</h2>
+      <dl>
+        <dt>Hash</dt><dd>{{ tx_data.hash }}</dd>
+        <dt>Status</dt><dd>{{ tx_data.status }}</dd>
+        <dt>From</dt><dd>{{ tx_data.from }}</dd>
+        <dt>To</dt><dd>{{ tx_data.to }}</dd>
+        <dt>Block</dt><dd>{{ tx_data.blockNumber }}</dd>
+        <dt>Gas Used</dt><dd>{{ tx_data.gasUsed }}</dd>
+        {% if tx_data.timestamp %}
+        <dt>Timestamp</dt><dd>{{ tx_data.timestamp }}</dd>
+        {% endif %}
+      </dl>
+      <div style="margin-top:12px">
+        <a class="btn" href="/view_transaction/{{ tx_data.hash }}">View Full Transaction</a>
+        <a class="btn" href="/scan_qr" style="background:#444">Scan Another QR</a>
+      </div>
+    </div>
+
+    <footer style="text-align:center;color:#666">© 2025 LifeLink</footer>
+  </div>
+</body>
+</html>
